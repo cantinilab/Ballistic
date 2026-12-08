@@ -4,8 +4,8 @@
 
 # Ballistic
 
-Ballistic trains the **STORIES** spatio-temporal model on a time-series of
-spatial transcriptomics slices, computes **SACCELERATOR** spatial domains,
+Ballistic trains the **STORIES** (Huizing et al. Nat Methods 2026) spatio-temporal model on a time-series of
+spatial transcriptomics slices, computes **SACCELERATOR** (Sun et al. Nat Methods 2026) spatial domains,
 and serves an interactive dashboard to explore the predicted cell-state
 transitions between spatial domains across timepoints.
 
@@ -164,11 +164,6 @@ significant transitions) into the output directory's `dashboard/` folder.
 
 ## Citation
 
-If you use Ballistic, please cite the Ballistic preprint (to come) as well as
-the tools it builds on:
+If you use Ballistic, please cite the Ballistic preprint (to come) 
 
 
-- **STORIES**: Huizing, GJ., Samaran, J., Capocefalo, D. et al. STORIES: learning cell fate landscapes from spatial transcriptomics using optimal transport. Nat Methods 23, 522–531 (2026). 
-  <https://doi.org/10.1038/s41592-025-02855-4>
-- **SACCELERATOR**: Sun, J., Biharie, K., Cai, P. et al. Beyond benchmarking: an expert-guided consensus approach to spatially aware clustering. Nat Methods 23, 1814–1826 (2026).
-  <https://doi.org/10.1038/s41592-026-03194-8>
