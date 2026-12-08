@@ -1,0 +1,46 @@
+# Conda environment for the whole Ballistic pipeline: preprocessing, STORIES
+# (source imported from stories_pkg/), SACCELERATOR (snakemake) and dashboard.
+#
+# Create with:
+#   conda env create -f ballistic_environment.yml
+#   conda activate ballistic_env
+#
+# Notes:
+# * STORIES source is imported directly from stories_pkg/ by run_pipeline.py;
+#   it is not installed as a package. Its tested runtime stack is pinned below.
+# * The SACCELERATOR stage runs through snakemake, which is part of this env
+#   (installed via pip: snakemake is not published on conda-forge); the
+#   per-method envs (sedr, spagcn, graphst) are created by snakemake itself
+#   on first run.
+
+name: ballistic_env
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  # --- data handling -------------------------------------------------------
+  - anndata>=0.10.7
+  - numpy>=1.26.4,<2
+  - pandas>=2
+  - scipy>=1.11
+  - scikit-learn>=1.5.1
+  - seaborn>=0.13.2
+  - tqdm>=4.66.2
+  # --- dashboard -----------------------------------------------------------
+  - dash>=2.17
+  - plotly>=5.22
+  # --- STORIES runtime dependencies (source imported from stories_pkg/) ----
+  # Snakemake 7.32.4 still calls pulp.list_solvers; PuLP 2.8 removed that
+  # deprecated alias, so pin the compatible PuLP release.
+  - pip:
+    - snakemake==7.32.4
+    - pulp==2.7.0
+    - jax==0.6.0
+    - jaxlib==0.6.0
+    - flax==0.10.7
+    - optax==0.2.2
+    - jaxopt==0.8.5
+    - ott-jax==0.4.6
+    - orbax-checkpoint==0.5.20
+

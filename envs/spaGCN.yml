@@ -1,0 +1,17 @@
+# Conda env for the spaGCN spatial-domain method.
+#
+# This copies SACCELERATOR/method/spaGCN/spaGCN.yml and pins PyNNDescent to
+# 0.5.11: 0.7.0 triggers a Numba parfor compiler failure while Scanpy builds
+# nearest neighbors in spaGCN's Python 3.8 environment.
+channels:
+  - conda-forge
+dependencies:
+  - python=3.8.18
+  - anndata=0.9.2
+  - numpy=1.24.4
+  - pandas=2.0.3
+  - pytorch=2.1.0
+  - pip
+  - pip:
+    - SpaGCN==1.2.7
+    - pynndescent==0.5.11

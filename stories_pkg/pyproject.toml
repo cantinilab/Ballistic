@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ballistic-stories"
+version = "0.1.1"
+description = "Learn spatially informed Waddington-like potentials for single-cell gene expression (vendored copy of stories-jax 0.1.1)"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Geert-Jan Huizing" },
+    { name = "Gabriel Peyré" },
+    { name = "Laura Cantini" },
+]
+requires-python = ">=3.10"
+dependencies = [
+    "anndata>=0.10.7",
+    "jax==0.6.0",
+    "jaxlib==0.6.0",
+    "optax==0.2.2",
+    "flax==0.10.7",
+    "jaxopt==0.8.5",
+    "numpy>=1.26.4",
+    "tqdm>=4.66.2",
+    "ott-jax==0.4.6",
+    "orbax-checkpoint==0.5.20",
+    "scikit-learn>=1.5.1",
+    "seaborn>=0.13.2",
+]
+
+[tool.setuptools.packages.find]
+include = ["stories*"]
