@@ -63,6 +63,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 
 import numpy as np
@@ -93,6 +94,60 @@ def run(cmd: list[str], env: dict[str, str] | None = None, cwd: Path | None = No
 def conda_python(env_name: str) -> list[str]:
     """Command prefix that runs python inside a conda env."""
     return ['conda', 'run', '--no-capture-output', '-n', env_name, 'python']
+
+
+def parse_quad_weights(value: str) -> list[tuple[str, float]]:
+    """Parse quadratic weights and assign unique, filesystem-safe version IDs."""
+    parsed = []
+    seen_versions = set()
+    parts = value.split(',')
+    if not parts or any(not part.strip() for part in parts):
+        raise ValueError('provide one or more comma-separated weights')
+
+    for part in parts:
+        text = part.strip()
+        try:
+            weight = float(text)
+        except ValueError as exc:
+            raise ValueError(f'{text!r} is not a number') from exc
+        if not math.isfinite(weight) or not 0 < weight < 1:
+            raise ValueError(f'{text!r} must be finite and between 0 and 1')
+
+        decimal_weight = Decimal(str(weight))
+        decimal_parts = decimal_weight.as_tuple()
+        digits = list(decimal_parts.digits)
+        exponent = decimal_parts.exponent
+        while digits[-1] == 0:
+            digits.pop()
+            exponent += 1
+        if digits == [1]:
+            version = f'quadE-{abs(exponent)}'
+        else:
+            scientific_exponent = len(digits) + exponent - 1
+            mantissa = str(digits[0])
+            if len(digits) > 1:
+                mantissa += '.' + ''.join(str(digit) for digit in digits[1:])
+            version = (
+                f'quad{mantissa.replace(".", "p")}E{scientific_exponent}'
+            )
+        if version in seen_versions:
+            raise ValueError(f'{text!r} duplicates another weight')
+        seen_versions.add(version)
+        parsed.append((version, weight))
+
+    return parsed
+
+
+def quadratic_weight_for_version(version: str) -> str | None:
+    """Decode a version ID to the weight text used in dashboard labels."""
+    if version.startswith('quadE-'):
+        return f'1e-{version.removeprefix("quadE-")}'
+    if version.startswith('quad') and 'E' in version:
+        mantissa, exponent = version.removeprefix('quad').split('E', 1)
+        if not mantissa or not exponent.lstrip('-').isdigit():
+            return None
+        return f'{mantissa.replace("p", ".")}e{exponent}'
+    return None
 
 
 def make_snakemake_compatible_workflow(workflows_dir: Path) -> Path:
@@ -407,7 +462,7 @@ for t in np.unique(adata.obs['time'].to_numpy()):
 adata.obsm['spatial'] = spatial_scaled
 
 # ---- train -----------------------------------------------------------------
-version_tag = f'quadE-{int(round(-np.log10(QUAD_WEIGHT)))}'
+version_tag = VERSION
 ckpt_dir = OUT_DIR / f'ckpt_{PREFIX}_oneslice' / version_tag
 ckpt_dir.mkdir(parents=True, exist_ok=True)
 
@@ -887,7 +942,8 @@ def main() -> None:
     )
     parser.add_argument(
         '--quad-weights', default='1e-1',
-        help='comma-separated STORIES quadratic weights (default 1e-1 -> version quadE-1)',
+        help='comma-separated STORIES quadratic weights in (0, 1); '
+             'powers of ten use quadE-N versions (e.g. 2e-3 -> quad2E-3)',
     )
     parser.add_argument('--suffix', default='_oneslice', help='data suffix used in all filenames (default _oneslice)')
     parser.add_argument(
@@ -909,7 +965,10 @@ def main() -> None:
         help='filename prefix for all artifacts (default: dataset name in lower case, '
              'e.g. MOSTA -> mosta_)',
     )
-    parser.add_argument('--device', default='cuda', choices=['cuda', 'cpu'], help='device for STORIES (default cuda)')
+    parser.add_argument(
+        '--device', default='cuda', choices=['cuda', 'cpu'],
+        help='STORIES device: prefer GPU with CPU fallback, or force CPU (default cuda)',
+    )
     parser.add_argument(
         '--cudnn-path', default=None,
         help='optional path to libcudnn.so.8 to preload for STORIES (cuDNN 8.9 preload hack)',
@@ -961,6 +1020,11 @@ def main() -> None:
     parser.add_argument('--dry-run', action='store_true', help='print the plan and exit')
     parser.add_argument('--serve', action='store_true', help='launch the dashboards at the end')
     args = parser.parse_args()
+    try:
+        quad_weights = parse_quad_weights(args.quad_weights)
+    except ValueError as exc:
+        die(f'invalid --quad-weights: {exc}')
+    versions = [version for version, _ in quad_weights]
 
     out_dir = Path(args.output_dir).resolve()
     input_h5ad = Path(args.input).resolve()
@@ -973,7 +1037,7 @@ def main() -> None:
         print(f'  stories env:        {args.stories_env}')
         print(f'  device:             {args.device}')
         print(f'  quad weights:       {args.quad_weights} -> versions '
-              f'{[f"quadE-{int(round(-math.log10(float(w))))}" for w in args.quad_weights.split(",")]}')
+              f'{versions}')
         print(f'  SACCELERATOR:       methods={args.saccelerator_methods}, '
               f"n_clusters={args.saccelerator_n_clusters or '#cell types per slice'}, "
               f'seed={args.saccelerator_seed}, technology={args.saccelerator_technology}, '
@@ -985,7 +1049,6 @@ def main() -> None:
         print(f'  drop batches:       {args.drop_batches}')
         print(f'  serve at end:       {args.serve}')
         return
-    versions = [f'quadE-{int(round(-math.log10(float(w))))}' for w in args.quad_weights.split(',')]
     methods = [m.strip() for m in args.transition_methods.split(',')]
     prefix = args.prefix or args.dataset_name.lower()
 
@@ -1066,7 +1129,7 @@ def main() -> None:
         log(f'  {timepoint}: k={k}')
 
     # ---- stage 2: STORIES per quad weight -----------------------------------
-    for version, quad_weight in zip(versions, [float(w) for w in args.quad_weights.split(',')]):
+    for version, quad_weight in quad_weights:
         stories_done = all([
             (out_dir / f'{prefix}_stories_predictions_{version}{args.suffix}.npz').exists(),
             (out_dir / f'{prefix}_processed_subsampled_stories_{version}{args.suffix}.h5ad').exists(),
@@ -1082,6 +1145,11 @@ def main() -> None:
         stories_env['PYTHONPATH'] = os.pathsep.join(filter(
             None, [stories_path, stories_env.get('PYTHONPATH', '')],
         ))
+        # Let JAX auto-select for CUDA so CPU-only installs can fall back.
+        if args.device == 'cpu':
+            stories_env['JAX_PLATFORMS'] = 'cpu'
+        else:
+            stories_env.pop('JAX_PLATFORMS', None)
         run(
             conda_python(args.stories_env) + [
                 str(script), str(out_dir), args.suffix, version,

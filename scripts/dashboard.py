@@ -61,13 +61,13 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
+from run_pipeline import quadratic_weight_for_version
+
 # ============================================================================
 # RESOURCES — edit here to add stories versions / domain methods / transitions
 # ============================================================================
 
-DATA_DIR = Path(os.environ.get(
-    'BALLISTIC_DATA_DIR', '/home/lchabrie/Workspace/data/mosta',
-))
+DATA_DIR = Path(os.environ.get('BALLISTIC_DATA_DIR', '.'))
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATASET_NAME = os.environ.get('BALLISTIC_DATASET_NAME', 'MOSTA')
 PREFIX = os.environ.get('BALLISTIC_PREFIX', DATASET_NAME.lower())
@@ -106,11 +106,10 @@ for _path in sorted(DATA_DIR.glob(
     _version = _path.name.split('_processed_subsampled_stories_')[-1].split(
         f'{DATA_SUFFIX}.h5ad')[0]
     if _version and _version not in STORIES_VERSIONS:
-        if _version.startswith('quadE-'):
-            _label = (f'stories {_version} '
-                      f'(quadratic_weight=1e-{_version.removeprefix("quadE-")})')
-        else:
-            _label = f'stories {_version}'
+        _weight = quadratic_weight_for_version(_version)
+        _label = f'stories {_version}'
+        if _weight is not None:
+            _label += f' (quadratic_weight={_weight})'
         STORIES_VERSIONS[_version] = {
             'label': _label,
             'h5ad': DATA_DIR / f'{PREFIX}_processed_subsampled{DATA_SUFFIX}.h5ad',

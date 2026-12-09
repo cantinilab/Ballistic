@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: Ballistic
+abstract: >-
+  Ballistic links spatial domains between consecutive time points through unbalanced optimal transport , with a maximum mean discrepancy cost comparing predicted cell-state distributions with target domain expression profiles.
+authors:
+  - family-names: Chabrier
+    given-names: Lisa
+    orcid: "https://orcid.org/0009-0002-0502-5357"
+    affiliation: Institut Pasteur
+version: 0.1.0
+date-released: "2026-12-09"
+license: GPL-3.0
+repository-code: "https://github.com/cantinilab/Ballistic"
+keywords:
+  - spatial transcriptomics
+  - optimal transport
+  - spatio-temporal modeling
+  - single-cell

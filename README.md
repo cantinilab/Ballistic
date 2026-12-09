@@ -24,6 +24,9 @@ from that directory.
   resulting domain-to-domain transitions.
 
 ---
+<p align="center">
+  <img src="assets/figure_Ballistic_high_def.jpg" alt="Ballistic description" width="700"/>
+</p>
 
 ## 1. Data format
 
@@ -48,7 +51,7 @@ omitted, `obsm['spatial']` is used.
 here. Clone it into the repository root (next to `scripts/` and `envs/`):
 
 ```bash
-git clone https://github.com/SpatialHackathon/SACCELERATOR.git SACCELERATOR
+git clone https://github.com/SpatialHackathon/SACCELERATOR.git SACCELERATOR && git -C SACCELERATOR checkout 559325a4b5335a7c2d08a52f50109717aa2379cb
 ```
 
 No SACCELERATOR configuration is needed: the pipeline generates its
@@ -72,8 +75,11 @@ conda is solving.
 
 
 **GPU (Linux + NVIDIA):** STORIES is the only stage that uses jax. The env
-installs the CPU build by default; to train on the GPU, install the CUDA
-build of the tested JAX 0.6.0 release into `ballistic_env` after creating it.
+installs the CPU build by default. With the default `--device cuda`, JAX uses
+the GPU when a compatible GPU-enabled build is installed and available, and
+otherwise falls back to CPU. Use `--device cpu` to force CPU. To train on the
+GPU, install the CUDA build of the tested JAX 0.6.0 release into
+`ballistic_env`.
 STORIES is tested with JAX/JAXlib 0.6.0, Flax 0.10.7, and ott-jax 0.4.6:
 the vendored `stories_pkg/` source is imported directly by the pipeline via
 `PYTHONPATH`, not installed as a package.
@@ -92,6 +98,7 @@ conda run --no-capture-output -n ballistic_env python scripts/run_pipeline.py \
     --dataset-name MYDATASET \
     --output-dir /path/to/output_dir \
     --quad-weights 1e-3 \
+    --device cuda \
     --serve
 ```
 
@@ -118,11 +125,11 @@ Useful options:
 
 | Option | Default | Description |
 |---|---|---|
-| `--quad-weights` | `1e-1` | comma-separated STORIES quadratic weights (one training run each) |
+| `--quad-weights` | `1e-1` | comma-separated weights in (0, 1), one run each; e.g. `2e-3` gets version `quad2E-3` |
 | `--saccelerator-methods` | `sedr,spagcn,graphst` | comma-separated subset of SACCELERATOR methods |
 | `--saccelerator-cores` | 1 | maximum concurrent SACCELERATOR jobs; increase only if memory permits |
 | `--saccelerator-n-clusters` | #cell types per slice | override k for **all** slices (default: per-slice k from `samples.tsv`) |
-| `--device` | `cuda` | `cuda` or `cpu` (STORIES training) |
+| `--device` | `cuda`, `cpu` | Prefer JAX GPU with CPU fallback, or force CPU |
 | `--drop-batches` | — | comma-separated `Batch` values to drop |
 | `--spatial-original` | — | npz with the original (non-subsampled) coordinates |
 | `--dry-run` | — | print the plan and exit |
@@ -142,10 +149,11 @@ bash /path/to/output_dir/serve_dashboard.sh          # port 8050
 bash /path/to/output_dir/serve_dashboard.sh 8051     # custom port
 ```
 
-or directly:
+or directly, setting the pipeline output directory:
 
 ```bash
-conda run -n ballistic_env python scripts/dashboard.py serve --port 8050
+BALLISTIC_DATA_DIR=/path/to/output_dir \
+  conda run -n ballistic_env python scripts/dashboard.py serve --port 8050
 ```
 The dashboard is then visible at <http://localhost:8050/>. If you run the dashboard on a ssh server, you will need to build a bridge between the server and your machine, using 
 ```bash

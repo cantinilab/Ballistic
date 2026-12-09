@@ -20,6 +20,7 @@
 # SACCELERATOR itself stays pristine.
 channels:
   - conda-forge
+  - nodefaults
 dependencies:
   - python=3.11.3
   - pytorch=2.0.0
